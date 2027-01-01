@@ -11,6 +11,7 @@
 <div id="app" hidden>
 <section class="band" id="top"><div class="in">
   <header><h1>Andreas <i>Offline</i></h1><button type="button" id="lock">Κλείδωμα</button></header>
+  <div id="savebar" role="status" hidden><span id="savetxt"></span><button type="button" class="main" id="sgo">Αντίγραφο</button><button type="button" id="slater">Αύριο</button></div>
   <div id="hud"><button type="button" id="geo" aria-label="Η θέση σου"><canvas id="globe" width="260" height="260" aria-hidden="true"></canvas><span id="town">Πού είσαι;</span></button><div id="clockbox"><b id="clock"></b><span id="date"></span></div><button type="button" id="orb" class="orb" aria-label="Ψάξε στη μνήμη"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="97" stroke-width="1"/><g style="--b:60s"><circle cx="100" cy="100" r="91" stroke-width="7" stroke-dasharray="1 4" pathLength="360"/></g><g class="rev" style="--b:34s"><circle cx="100" cy="100" r="81" stroke-width="4" stroke-dasharray="70 20 130 20 90 30" pathLength="360" class="o"/></g><g style="--b:26s"><circle cx="100" cy="100" r="73" stroke-width="1.5" stroke-dasharray="110 10 50 10 170 10" pathLength="360"/><path d="M100 20v10M100 170v10M20 100h10M170 100h10" stroke-width="3"/></g><g class="rev" style="--b:20s"><circle cx="100" cy="100" r="63" stroke-width="9" stroke-dasharray="26 4" pathLength="360"/></g><g style="--b:14s"><circle cx="100" cy="100" r="51" stroke-width="3" stroke-dasharray="40 80" pathLength="360" class="o"/><circle cx="100" cy="100" r="46" stroke-width="1"/></g><circle class="core" cx="100" cy="100" r="35"/></svg></button><p id="count"><button type="button" id="gomem"><b id="hmem"></b> στη μνήμη</button><button type="button" id="hlate"><b id="hopen"></b> εκκρεμούν</button></p></div>
   <form id="form">
     <label for="text" id="textlabel">Τι θέλεις να θυμάσαι;</label>
@@ -59,7 +60,7 @@
 </details></div></section>
 <section class="band" id="save"><div class="in"><details id="more2"><summary>Αντίγραφα και ρυθμίσεις</summary>
   <h3>Κράτα αντίγραφο για τα επόμενα χρόνια</h3>
-  <p>Όλα βρίσκονται μόνο σε αυτή τη συσκευή. Αν χαλάσει και δεν έχεις αντίγραφο, χάνονται. <span class="ios">Χάνονται και αν σβήσεις το εικονίδιο της εφαρμογής.</span> Κράτα ένα κλειδωμένο αντίγραφο κάθε μήνα<span class="win">, π.χ. σε στικάκι USB</span>.</p>
+  <p>Όλα βρίσκονται μόνο σε αυτή τη συσκευή. Αν χαλάσει και δεν έχεις αντίγραφο, χάνονται. <span class="ios">Χάνονται και αν σβήσεις το εικονίδιο της εφαρμογής.</span> Κράτα ένα κλειδωμένο αντίγραφο κάθε πέντε μέρες<span class="win">, π.χ. σε στικάκι USB</span>.</p>
   <p>Το ίδιο αρχείο το διαβάζει και το Andreas Online: πάτα εκεί «Upload», διάλεξέ το και βάλε τον κωδικό σου.</p>
   <button class="main" id="backup">Κλειδωμένο αντίγραφο</button>
   <p id="backmsg" class="note" role="status"></p>

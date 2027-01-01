@@ -205,8 +205,11 @@ function toText(list,head){
 const safe=s=>s.replace(/[\\/:*?"<>|.]/g,'-').trim()||'Φάκελος';
 function backNote(){
   const t=settings.lastBackup,d=t?Math.floor((Date.now()-new Date(t))/864e5):0;
-  $('backmsg').textContent=t?`Τελευταίο κλειδωμένο αντίγραφο: ${long(t)}.${d>31?' Πέρασε πάνω από μήνας, ώρα για νέο.':''}`:'Δεν έχεις κρατήσει ακόμη αντίγραφο.';
+  $('backmsg').textContent=t?`Τελευταίο κλειδωμένο αντίγραφο: ${long(t)}.${d>=5?' Ώρα για νέο.':''}`:'Δεν έχεις κρατήσει ακόμη αντίγραφο.';
+  const ms=x=>+new Date(x)||0,mods=all.map(e=>ms(e.mod)).filter(Boolean),from=t?ms(t):Math.min(...mods),days=Math.floor((Date.now()-from)/864e5),fresh=mods.some(x=>x>from+60000)||!t&&mods.length; // μόνο αν υπάρχει κάτι καινούργιο
+  $('savebar').hidden=!fresh||days<5||settings.later===local(new Date()).slice(0,10);$('savetxt').textContent=t?`Πέρασαν ${days} μέρες από το τελευταίο αντίγραφο.`:'Δεν έχεις κρατήσει ακόμη αντίγραφο.';
 }
+$('sgo').onclick=()=>$('backup').click();$('slater').onclick=async()=>{try{await saveSettings({later:local(new Date()).slice(0,10)})}catch{}backNote()};
 $('backup').onclick=async()=>{try{const p=await M.backup();if(p){await saveSettings({lastBackup:local(new Date())});backNote();$('backmsg').textContent+=' Ανοίγει μόνο με τον κωδικό σου.'}}catch(x){$('backmsg').textContent='Το αντίγραφο δεν έγινε. '+errText(x)}};
 $('txt').onclick=async()=>{ext.clear();try{const p=await M.text(toText(all,'Η ΜΝΗΜΗ ΜΟΥ'));if(p)$('savemsg').textContent=M.web?'Το αρχείο δόθηκε.':'Αποθηκεύτηκε: '+p}catch(x){$('savemsg').textContent='Δεν αποθηκεύτηκε. '+errText(x)}};
 $('zip').onclick=async()=>{
