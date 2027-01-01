@@ -36,6 +36,8 @@
     } catch { return null; }
   }
 
+  const blobs = e => [...e.photos || [], ...(e.files || []).map(f => f.id)];
+
   class Vault {
     constructor(store) { this.s = store; this.key = null; }
     need() { if (!this.key) throw new Error('locked'); return this.key; }
@@ -72,23 +74,30 @@
     async addPhoto(buf) { const id = hex(rnd(16)); await this.s.set({ ['p/' + id]: await seal(this.need(), 'p/' + id, new Uint8Array(buf)) }); return id; }
     async photo(id) { if (!ID.test(id)) throw new Error('bad id'); return open(this.need(), 'p/' + id, await this.s.get('p/' + id)); }
     async sweep() { // φωτογραφίες που δεν ανήκουν πουθενά, μόνο αν διαβάστηκαν όλες οι καταγραφές
-      const { entries, bad } = await this.all(); if (bad) return; const used = new Set(entries.flatMap(e => e.photos || []));
+      const { entries, bad } = await this.all(); if (bad) return; const used = new Set(entries.flatMap(blobs));
       for (const n of await this.s.names('p/')) if (!used.has(n.slice(2))) await this.s.set({ [n]: null });
     }
     async getDoc(n) { const k = this.need(), b = await this.s.get(n); if (!b) return {}; try { return await unjs(k, n, b); } catch { return {}; } }
     async setDoc(n, d) { await this.s.set({ [n]: await js(this.need(), n, d) }); }
 
-    async importPlain(list) { // από τον βοηθό: σταθερό id ανά εγγραφή, δεν πειράζει ό,τι άλλαξες ή έσβησες εδώ
-      const have = new Map((await this.all()).entries.map(e => [e.id, e])); let added = 0, updated = 0, kept = 0;
+    async importPlain(list, blob = async () => null, tell = () => {}) { // από τον βοηθό: σταθερό id ανά εγγραφή, δεν πειράζει ό,τι άλλαξες ή έσβησες εδώ
+      const have = new Map((await this.all()).entries.map(e => [e.id, e])); let added = 0, updated = 0, kept = 0, missed = 0, at = 0;
       for (const x of list) {
+        if (++at % 20 === 0) tell(at, list.length);
         if (!x || typeof x.key !== 'string' || typeof x.text !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(x.at)) continue;
         const own = /^app-([a-f0-9]{32})$/.exec(x.key), id = own ? own[1] : hex(new Uint8Array(await S.digest('SHA-256', te.encode(x.key)))).slice(0, 32), old = have.get(id);
         const d = { text: x.text, folder: String(x.folder || 'Αναμνήσεις').slice(0, 60), at: x.at.slice(0, 16), created: String(x.created || x.at), photos: [], ...(x.remind && { remind: String(x.remind), repeat: String(x.repeat || ''), done: !!x.done }) };
         const src = hex(new Uint8Array(await S.digest('SHA-256', te.encode(JSON.stringify(d))))).slice(0, 16);
-        if (old && (own || old.deleted || old.edited || old.src === src)) { kept++; continue; }
-        await this.put({ ...d, src, id }); old ? updated++ : added++;
+        const refs = l => (Array.isArray(l) ? l : []).filter(r => r && typeof r.k === 'string' && typeof r.n === 'string'), from = { ...old?.from }, was = new Set(Object.keys(from));
+        const fresh = [...refs(x.photos), ...refs(x.files)].some(r => !was.has(r.k));
+        if (old && (own || old.deleted || !fresh && (old.edited || old.src === src))) { kept++; continue; }
+        for (const r of [...refs(x.photos), ...refs(x.files)]) if (!from[r.k]) { const b = await blob(r.n).catch(() => null); if (b) from[r.k] = await this.addPhoto(b); else missed++; } // εικόνες και αρχεία, μία φορά το καθένα
+        const add = l => refs(l).filter(r => from[r.k] && (!old?.edited || !was.has(r.k))), photos = add(x.photos).map(r => from[r.k]), files = add(x.files).map(r => ({ id: from[r.k], name: String(r.name || 'αρχείο').slice(0, 200) }));
+        if (old?.edited) { if (!photos.length && !files.length) { kept++; continue; } await this.put({ ...old, photos: [...old.photos || [], ...photos], files: [...old.files || [], ...files], from }); }
+        else await this.put({ ...d, photos, ...(files.length && { files }), ...(Object.keys(from).length && { from }), src, id });
+        old ? updated++ : added++;
       }
-      return { added, updated, kept };
+      return { added, updated, kept, missed };
     }
     async pack() { // κλειδωμένο αντίγραφο σε ένα αρχείο: επικεφαλίδα και μετά τα κρυπτογραφημένα κομμάτια
       this.need(); const names = [...await this.s.names('e/'), ...await this.s.names('p/')], parts = [], files = [];
@@ -111,7 +120,7 @@
         try {
           const id = n.slice(2), e = await unjs(k, n, b), old = have.get(id); if (old && old.mod >= e.mod) continue;
           const w = {};
-          for (const ph of e.photos || []) { const q = 'p/' + ph; if (p.files.has(q) && !await this.s.get(q)) w[q] = await seal(mine, q, await open(k, q, p.files.get(q))); }
+          for (const ph of blobs(e)) { const q = 'p/' + ph; if (p.files.has(q) && !await this.s.get(q)) w[q] = await seal(mine, q, await open(k, q, p.files.get(q))); }
           w[n] = await js(mine, n, e); await this.s.set(w);
           if (e.deleted) { if (old && !old.deleted) removed++; } else if (old && !old.deleted) updated++; else added++;
         } catch (x) { if (x?.name !== 'OperationError' && !(x instanceof SyntaxError)) throw x; bad++; }

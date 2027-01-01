@@ -37,6 +37,16 @@ function zip(files) { // χωρίς συμπίεση: οι φωτογραφίε�
   const size = dir.reduce((s, x) => s + x.length, 0);
   return [...out, ...dir, rec(0x06054b50, [[2, 0], [2, 0], [2, n], [2, n], [4, size], [4, at], [2, 0]])];
 }
+const TYPES = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', txt: 'text/plain', csv: 'text/csv', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav' };
+async function readPack(f) { // το αρχείο από το Online: json ή ασυμπίεστο zip, που διαβάζεται κομμάτι κομμάτι
+  const part = async (a, b) => new DataView(await f.slice(a, b).arrayBuffer()), none = { json: null, blob: async () => null }, td = new TextDecoder();
+  if (f.size < 22 || (await part(0, 4)).getUint32(0, true) !== 0x04034b50) try { return { ...none, json: JSON.parse(await f.text()) }; } catch { return none; }
+  const from = Math.max(0, f.size - 65557), end = await part(from, f.size); let i = end.byteLength - 22; while (i >= 0 && end.getUint32(i, true) !== 0x06054b50) i--; if (i < 0) return none;
+  const d0 = end.getUint32(i + 16, true), dir = await part(d0, d0 + end.getUint32(i + 12, true)), at = new Map();
+  for (let p = 0; p + 46 <= dir.byteLength && dir.getUint32(p, true) === 0x02014b50;) { const n = dir.getUint16(p + 28, true); if (!dir.getUint16(p + 10, true)) at.set(td.decode(new Uint8Array(dir.buffer, p + 46, n)), [dir.getUint32(p + 42, true), dir.getUint32(p + 24, true)]); p += 46 + n + dir.getUint16(p + 30, true) + dir.getUint16(p + 32, true); }
+  const blob = async n => { const r = at.get(n); if (!r) return null; const h = await part(r[0], r[0] + 30), s = r[0] + 30 + h.getUint16(26, true) + h.getUint16(28, true); return new Uint8Array(await f.slice(s, s + r[1]).arrayBuffer()); };
+  const j = await blob('data.json'); try { return { json: j && JSON.parse(td.decode(j)), blob }; } catch { return none; }
+}
 const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 window.mnimi = {
   web: true, install: apple && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches,
@@ -55,7 +65,14 @@ window.mnimi = {
     for (const f of files) try { out.push({ name: f.name, data: f.photo ? await v.photo(f.photo) : new TextEncoder().encode(f.text) }); } catch { miss++; }
     const r = await give(`Andreas Offline ${day()}.zip`, zip(out), 'application/zip'); return r && { path: r, miss };
   },
-  helperIn: l => v.importPlain(l), helperOut: o => give(`Για το Andreas Online ${day()}.json`, [JSON.stringify(o)], 'application/json'),
+  helperRead: readPack, helperIn: (l, blob, tell) => v.importPlain(l, blob, tell),
+  helperOut: async o => { // με εικόνες ή αρχεία γίνεται zip, αλλιώς απλό json
+    const files = [];
+    for (const e of o.entries) for (const r of [...e.photos || [], ...e.files || []]) try { files.push({ name: 'b/' + r.id, data: await v.photo(r.id) }); } catch {}
+    if (!files.length) return give(`Για το Andreas Online ${day()}.json`, [JSON.stringify(o)], 'application/json');
+    return give(`Για το Andreas Online ${day()}.zip`, zip([{ name: 'data.json', data: new TextEncoder().encode(JSON.stringify(o)) }, ...files]), 'application/zip');
+  },
+  file: async (id, name) => give(name, [await v.photo(id)], TYPES[name.split('.').pop().toLowerCase()] || 'application/octet-stream'),
   restore: b => v.restore(b), merge: (b, pw) => v.merge(b, pw),
   onLock: f => { let t = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) t = Date.now(); else if (t && Date.now() - t > 60000) f(); }); }
 };

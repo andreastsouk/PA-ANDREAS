@@ -92,7 +92,7 @@ function renderList(){
   let month='';
   $('list').innerHTML=m.slice(0,shown).map(e=>{
     const mo=fmt(e.at,{month:'long',year:'numeric'});
-    return (mo!==month?`<h3 class="month">${esc(month=mo)}</h3>`:'')+`<article class="entry" ${key(e)}><time datetime="${esc(e.at)}">${esc(fmt(e.at,{weekday:'short',day:'numeric',month:'short'}))}<small>${esc(e.at.slice(11,16))}</small></time><div>${e.text?`<p>${esc(e.text)}</p>`:''}${e.photos?.length?`<div class="pics">${e.photos.map(i=>`<button data-big="${esc(i)}" aria-label="Μεγέθυνση φωτογραφίας"><img loading="lazy" alt="Φωτογραφία της καταγραφής" data-p="${esc(i)}"></button>`).join('')}</div>`:''}<div class="row"><span class="tag" style="--c:${color(e.folder)}">${esc(e.folder)}</span><button class="link" data-a="edit">Διόρθωση</button><button class="link" data-a="del">Διαγραφή</button></div></div></article>`}).join('')
+    return (mo!==month?`<h3 class="month">${esc(month=mo)}</h3>`:'')+`<article class="entry" ${key(e)}><time datetime="${esc(e.at)}">${esc(fmt(e.at,{weekday:'short',day:'numeric',month:'short'}))}<small>${esc(e.at.slice(11,16))}</small></time><div>${e.text?`<p>${esc(e.text)}</p>`:''}${e.photos?.length?`<div class="pics">${e.photos.map(i=>`<button data-big="${esc(i)}" aria-label="Μεγέθυνση φωτογραφίας"><img loading="lazy" alt="Φωτογραφία της καταγραφής" data-p="${esc(i)}"></button>`).join('')}</div>`:''}${M.file&&e.files?.length?`<div class="row">${e.files.map(f=>`<button class="link" data-file="${esc(f.id)}" data-name="${esc(f.name)}">Άνοιγμα: ${esc(f.name)}</button>`).join('')}</div>`:''}<div class="row"><span class="tag" style="--c:${color(e.folder)}">${esc(e.folder)}</span><button class="link" data-a="edit">Διόρθωση</button><button class="link" data-a="del">Διαγραφή</button></div></div></article>`}).join('')
     ||`<p class="none">${all.length?'Δεν βρέθηκε κάτι με αυτά τα φίλτρα.':'Το αρχείο σου είναι άδειο. Γράψε την πρώτη καταγραφή στο πάνω μέρος της σελίδας.'}</p>`;
   hydrate();
   $('more').hidden=m.length<=shown;
@@ -141,7 +141,7 @@ $('form').onsubmit=async ev=>{
     for(const p of photos)if(!p.id)p.id=await M.photo(await p.blob.arrayBuffer());
     const now=new Date();
     const e={text,folder:f.folder,at:f.at||(was?was.at:local(now)),created:was?.created||now.toISOString(),photos:photos.map(p=>p.id)};
-    if(was)e.edited=now.toISOString();
+    if(was){e.edited=now.toISOString();if(was.files)e.files=was.files;if(was.from)e.from=was.from}
     if(f.remind){e.remind=f.remind;e.repeat=f.repeat;e.done=was?.remind===f.remind?!!was.done:false}
     if(was)e.id=was.id;
     await put(e);
@@ -217,6 +217,7 @@ $('zip').onclick=async()=>{
   try{
     const files=[];
     for(const e of all)(e.photos||[]).forEach((i,n)=>{const name=`Φωτογραφίες/${e.at.slice(0,16).replace('T','_').replace(':','-')}_${i.slice(0,6)}_${n+1}.${(e.types||{})[i]||'jpg'}`;ext.set(i,name);files.push({name,photo:i})});
+    for(const e of all)(e.files||[]).forEach(f=>files.push({name:`Αρχεία/${f.id.slice(0,6)}_${f.name.replace(/[\\/:*?"<>|]/g,'_')}`,photo:f.id}));
     files.push({name:'Όλα.txt',text:toText(all,'Η ΜΝΗΜΗ ΜΟΥ')});
     for(const f of new Set(all.map(e=>e.folder)))for(const y of new Set(all.filter(e=>e.folder===f).map(e=>e.at.slice(0,4))))
       files.push({name:`${safe(f)}/${y}.txt`,text:toText(all.filter(e=>e.folder===f&&e.at.startsWith(y)),f+' '+y)});
@@ -226,6 +227,7 @@ $('zip').onclick=async()=>{
   $('zip').disabled=false;
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-big]');if(b){load($('big').firstElementChild,b.dataset.big);$('big').showModal()}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-file]');if(!b)return;b.disabled=true;try{await M.file(b.dataset.file,b.dataset.name)}catch{b.textContent='Το αρχείο δεν διαβάζεται'}b.disabled=false});
 $('big').onclick=()=>$('big').close();
 $('gomem').onclick=()=>$('listtitle').scrollIntoView();$('hlate').onclick=()=>$('now').scrollIntoView();
 $('orb').onclick=()=>{$('filters').scrollIntoView({block:'start'});$('q').focus({preventScroll:true})};
@@ -250,12 +252,12 @@ setInterval(()=>{if(isOpen)tick()},1000);requestAnimationFrame(globeTick);
 if(M.web){
   const h=t=>$('hmsg').textContent=t;
   $('hin').onclick=()=>{h('Διάλεξε το αρχείο που κατέβασες από το Andreas Online.');$('hfile').click()};
-  $('hfile').onchange=async()=>{const f=$('hfile').files[0];$('hfile').value='';if(!f)return;h('Διαβάζω…');let o;try{o=JSON.parse(await f.text())}catch{}
+  $('hfile').onchange=async()=>{const f=$('hfile').files[0];$('hfile').value='';if(!f)return;h('Διαβάζω…');let o,blob;try{({json:o,blob}=await M.helperRead(f))}catch{}
     if(o?.mnimi!=='helper'||!Array.isArray(o.entries))return h('Αυτό δεν είναι το αρχείο από το Andreas Online.');
-    try{const r=await M.helperIn(o.entries);all=(await M.list()).entries;sort();render();h(`Έτοιμο. Νέα: ${r.added}, ενημερώθηκαν: ${r.updated}. Σβήσε τώρα το αρχείο από τα «Αρχεία», γιατί δεν έχει κωδικό.`)}catch(x){h('Δεν ολοκληρώθηκε. '+errText(x))}};
-  $('hout').onclick=async()=>{const l=all.filter(e=>!e.src&&e.text&&(!settings.helperSent||e.mod>settings.helperSent));if(!l.length)return h('Δεν έχεις γράψει κάτι νέο εδώ.');
+    try{const r=await M.helperIn(o.entries,blob,(a,b)=>h(`Φέρνω… ${a} από ${b}`));all=(await M.list()).entries;sort();render();h(`Έτοιμο. Νέα: ${r.added}, ενημερώθηκαν: ${r.updated}.${r.missed?` ${r.missed} εικόνες ή αρχεία δεν ήρθαν.`:''} Σβήσε τώρα το αρχείο από τα «Αρχεία», γιατί δεν έχει κωδικό.`)}catch(x){h('Δεν ολοκληρώθηκε. '+errText(x))}};
+  $('hout').onclick=async()=>{const l=all.filter(e=>!e.src&&(e.text||e.photos?.length)&&(!settings.helperSent||e.mod>settings.helperSent));if(!l.length)return h('Δεν έχεις γράψει κάτι νέο εδώ.');
     const top=l.reduce((a,e)=>e.mod>a?e.mod:a,'');
-    try{if(await M.helperOut({mnimi:'app',entries:l.map(({id,text,folder,at,created,remind,repeat,done})=>({id,text,folder,at,created,remind,repeat,done}))})){await saveSettings({helperSent:top});h(`Δόθηκαν ${l.length}. Άνοιξε το Andreas Online με ίντερνετ, πάτα «Upload» και διάλεξε το αρχείο.`)}}catch(x){h(errText(x))}};
+    try{if(await M.helperOut({mnimi:'app',entries:l.map(({id,text,folder,at,created,remind,repeat,done,photos})=>({id,text,folder,at,created,remind,repeat,done,...(photos?.length&&{photos:photos.map(id=>({id}))})}))})){await saveSettings({helperSent:top});h(`Δόθηκαν ${l.length}. Άνοιξε το Andreas Online με ίντερνετ, πάτα «Upload» και διάλεξε το αρχείο.`)}}catch(x){h(errText(x))}};
 }
 
 /* ---------- κλείδωμα ---------- */
