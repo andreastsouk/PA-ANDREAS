@@ -125,9 +125,41 @@
           if (e.deleted) { if (old && !old.deleted) removed++; } else if (old && !old.deleted) updated++; else added++;
         } catch (x) { if (x?.name !== 'OperationError' && !(x instanceof SyntaxError)) throw x; bad++; }
       }
-      if (p.files.has('settings')) { const o = await unjs(k, 'settings', p.files.get('settings')).catch(() => ({})), m = await this.getDoc('settings'); await this.setDoc('settings', { ...m, folders: [...new Set([...(m.folders || []), ...(o.folders || [])])] }); }
+      if (p.files.has('settings')) { const o = await unjs(k, 'settings', p.files.get('settings')).catch(() => ({})), m = await this.getDoc('settings'); await this.setDoc('settings', { ...m, folders: [...new Set([...(m.folders || []), ...(o.folders || [])])], ...((m.contacts || o.contacts) && { contacts: people(m.contacts, o.contacts) }) }); }
       return { added, updated, removed, bad };
     }
   }
+  // Επαφές: {n: όνομα, t: [τηλέφωνα], e: [email]}
+  const plain = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ').trim(), tel = s => String(s).replace(/[^\d+]/g, '').replace(/^(\+|00)30(?=\d{10}$)/, '');
+  function vcard(bytes) {
+    let s; try { s = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { s = new TextDecoder('windows-1253').decode(bytes); }
+    const out = [], clean = v => v.replace(/\\n/gi, ' ').replace(/\\([,;:\\])/g, '$1').replace(/\s+/g, ' ').trim(); let c = null, qp = '';
+    for (let l of s.replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n')) {
+      if (qp) { l = qp + l; qp = ''; }
+      const i = l.search(/:(?=(?:[^"]*"[^"]*")*[^"]*$)/); if (i < 0) continue;
+      const head = l.slice(0, i).toUpperCase(), key = head.split(';')[0].replace(/^.*\./, ''); let v = l.slice(i + 1);
+      if (/QUOTED-PRINTABLE/.test(head)) { if (v.endsWith('=')) { qp = l.slice(0, -1); continue; } try { v = decodeURIComponent(v.replace(/%/g, '%25').replace(/=([0-9A-F]{2})/gi, '%$1')); } catch {} }
+      if (key === 'BEGIN') c = { n: '', t: [], e: [], alt: '', org: '' };
+      else if (!c) continue;
+      else if (key === 'FN') c.n = clean(v);
+      else if (key === 'N') { const p = v.replace(/\\;/g, ',').split(';').map(clean); c.alt = [p[1], p[2], p[0]].filter(Boolean).join(' '); }
+      else if (key === 'ORG') c.org = clean(v.replace(/;/g, ' '));
+      else if (key === 'TEL') { const t = clean(v.replace(/^tel:/i, '')); if (/\d/.test(t)) c.t.push(t); }
+      else if (key === 'EMAIL') { const e = clean(v); if (/^[^\s@]+@[^\s@]+$/.test(e)) c.e.push(e); }
+      else if (key === 'END') { const n = c.n || c.alt || c.org || c.t[0] || c.e[0]; if (n && (c.t.length || c.e.length)) out.push({ n, t: c.t, e: c.e }); c = null; }
+    }
+    return people([], out);
+  }
+  function people(a, b) { // ένωση με το όνομα, χωρίς διπλά τηλέφωνα
+    const m = new Map(), strs = l => (Array.isArray(l) ? l : []).filter(x => typeof x === 'string').map(x => x.slice(0, 200));
+    for (const x of [...a || [], ...b || []]) {
+      if (!x || typeof x.n !== 'string' || !x.n.trim()) continue; const k = plain(x.n); if (!m.has(k)) m.set(k, { n: x.n.slice(0, 200), t: [], e: [] }); const c = m.get(k);
+      for (const t of strs(x.t)) if (!c.t.some(y => tel(y) === tel(t))) c.t.push(t);
+      for (const e of strs(x.e)) if (!c.e.some(y => y.toLowerCase() === e.toLowerCase())) c.e.push(e);
+    }
+    return [...m.values()].sort((x, y) => x.n.localeCompare(y.n, 'el'));
+  }
+  function findPeople(l, q) { const w = plain(q).split(/\s+/).filter(Boolean), d = tel(q); return l.filter(c => { const n = plain(c.n + ' ' + c.e.join(' ')).split(/[\s@.,-]+/); return w.every(x => n.some(y => y.startsWith(x))) || d.length > 3 && c.t.some(t => tel(t).includes(d)); }); }
+  Object.assign(Vault, { vcard, people, findPeople, tel });
   root.MnimiVault = Vault; if (typeof module !== 'undefined') module.exports = { Vault };
 })(globalThis);

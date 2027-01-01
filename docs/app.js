@@ -248,13 +248,24 @@ $('gfind').onclick=()=>{if(!navigator.geolocation)return $('gmsg').textContent='
 },()=>{$('gmsg').textContent='Δεν πήρα άδεια ή δεν βρέθηκε η θέση. Γράψε την πόλη.'},{timeout:20000,maximumAge:6e5})};
 setInterval(()=>{if(isOpen)tick()},1000);requestAnimationFrame(globeTick);
 
+/* ---------- επαφές ---------- */
+const P=globalThis.MnimiVault;if(!P?.vcard)$('people').hidden=true;
+function renderPeople(){
+  const l=settings.contacts||[],q=$('pq').value.trim(),m=q?P.findPeople(l,q):l;$('pql').hidden=$('pdel').hidden=!l.length;
+  $('plist').innerHTML=m.slice(0,q?40:8).map(c=>`<div class="item"><p><b>${esc(c.n)}</b></p><div class="row">${c.t.map(t=>`<a class="link" href="tel:${esc(t.replace(/[^\d+*#]/g,''))}">${esc(t)}</a>`).join('')}${c.e.map(e=>`<a class="link" href="mailto:${esc(encodeURIComponent(e).replace('%40','@'))}">${esc(e)}</a>`).join('')}</div></div>`).join('')+(l.length?`<p class="none">${q?m.length?'':'Δεν βρέθηκε.':l.length+' επαφές. Γράψε όνομα για να βρεις κάποια.'}</p>`:'');
+}
+$('pq').oninput=renderPeople;$('pin').onclick=()=>$('pf').click();
+$('people').querySelector('details').ontoggle=()=>{if(P?.vcard)renderPeople()};
+$('pf').onchange=async()=>{const f=$('pf').files[0];$('pf').value='';if(!f)return;const h=t=>$('pmsg').textContent=t;h('Διαβάζω…');try{const n=P.vcard(await f.arrayBuffer());if(!n.length)return h('Δεν βρήκα επαφές σε αυτό το αρχείο.');await saveSettings({contacts:P.people(settings.contacts,n)});renderPeople();h(`Μπήκαν ${n.length} επαφές, κλειδωμένες μαζί με τα υπόλοιπα.`)}catch(x){h(errText(x))}};
+$('pdel').onclick=async()=>{const b=$('pdel');if(!b.dataset.s){b.dataset.s=1;b.textContent='Σίγουρα; Πάτα ξανά';return}delete b.dataset.s;b.textContent='Σβήσε όλες τις επαφές από εδώ';try{await saveSettings({contacts:[]});renderPeople();$('pmsg').textContent='Σβήστηκαν από εδώ. Στο κινητό σου μένουν όπως ήταν.'}catch(x){$('pmsg').textContent=errText(x)}};
+
 /* ---------- ο βοηθός ---------- */
 if(M.web){
   const h=t=>$('hmsg').textContent=t;
   $('hin').onclick=()=>{h('Διάλεξε το αρχείο που κατέβασες από το Andreas Online.');$('hfile').click()};
   $('hfile').onchange=async()=>{const f=$('hfile').files[0];$('hfile').value='';if(!f)return;h('Διαβάζω…');let o,blob;try{({json:o,blob}=await M.helperRead(f))}catch{}
     if(o?.mnimi!=='helper'||!Array.isArray(o.entries))return h('Αυτό δεν είναι το αρχείο από το Andreas Online.');
-    try{const r=await M.helperIn(o.entries,blob,(a,b)=>h(`Φέρνω… ${a} από ${b}`));all=(await M.list()).entries;sort();render();h(`Έτοιμο. Νέα: ${r.added}, ενημερώθηκαν: ${r.updated}.${r.missed?` ${r.missed} εικόνες ή αρχεία δεν ήρθαν.`:''} Σβήσε τώρα το αρχείο από τα «Αρχεία», γιατί δεν έχει κωδικό.`)}catch(x){h('Δεν ολοκληρώθηκε. '+errText(x))}};
+    try{const r=await M.helperIn(o.entries,blob,(a,b)=>h(`Φέρνω… ${a} από ${b}`));if(P?.people&&o.contacts?.length)await saveSettings({contacts:P.people(settings.contacts,o.contacts)});all=(await M.list()).entries;sort();render();renderPeople();h(`Έτοιμο. Νέα: ${r.added}, ενημερώθηκαν: ${r.updated}.${r.missed?` ${r.missed} εικόνες ή αρχεία δεν ήρθαν.`:''} Σβήσε τώρα το αρχείο από τα «Αρχεία», γιατί δεν έχει κωδικό.`)}catch(x){h('Δεν ολοκληρώθηκε. '+errText(x))}};
   $('hout').onclick=async()=>{const l=all.filter(e=>!e.src&&(e.text||e.photos?.length)&&(!settings.helperSent||e.mod>settings.helperSent));if(!l.length)return h('Δεν έχεις γράψει κάτι νέο εδώ.');
     const top=l.reduce((a,e)=>e.mod>a?e.mod:a,'');
     try{if(await M.helperOut({mnimi:'app',entries:l.map(({id,text,folder,at,created,remind,repeat,done,photos})=>({id,text,folder,at,created,remind,repeat,done,...(photos?.length&&{photos:photos.map(id=>({id}))})}))})){await saveSettings({helperSent:top});h(`Δόθηκαν ${l.length}. Άνοιξε το Andreas Online με ίντερνετ, πάτα «Upload» και διάλεξε το αρχείο.`)}}catch(x){h(errText(x))}};
