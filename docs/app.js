@@ -224,7 +224,24 @@ $('zip').onclick=async()=>{
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-big]');if(b){load($('big').firstElementChild,b.dataset.big);$('big').showModal()}});
 $('big').onclick=()=>$('big').close();
+$('gomem').onclick=()=>$('listtitle').scrollIntoView();$('hlate').onclick=()=>$('now').scrollIntoView();
 $('orb').onclick=()=>{$('filters').scrollIntoView({block:'start'});$('q').focus({preventScroll:true})};
+
+/* ---------- υδρόγειος και ώρα ---------- */
+let turn=null,lastG=0;const calm=matchMedia('(prefers-reduced-motion:reduce)'),put1=(i,t)=>{if($(i).textContent!==t)$(i).textContent=t};
+function tick(){const d=new Date();put1('clock',pad(d.getHours())+':'+pad(d.getMinutes()));put1('date',d.toLocaleDateString('el-GR',innerWidth<600?{weekday:'short',day:'numeric',month:'short'}:{weekday:'long',day:'numeric',month:'long'}));put1('town',settings.place?.name||'Πού είσαι;')}
+function spin(){const p=settings.place;turn={lon:p?p.lon:15,lat:p?Math.max(-50,Math.min(50,p.lat-8)):20}}
+function globeTick(t){requestAnimationFrame(globeTick);if(!isOpen||document.hidden||!turn||t-lastG<40)return;lastG=t;turn.t0??=t;const p=settings.place,k=calm.matches?1:Math.min(1,(t-turn.t0)/2600);if(k===1&&(calm.matches||!p)){if(turn.still)return;turn.still=true}Globe.draw(turn.lon-200*(1-k)**3,turn.lat,calm.matches?.35:t%2200/2200,$('globe'),1,p)}
+function near(){const p=settings.place;$('near').hidden=!p;if(p)Globe.draw(p.lon,p.lat,.35,$('near'),5,p)}
+async function setPlace(p){await saveSettings({place:p});spin();tick();$('geodlg').close()}
+$('towns').append(...Globe.TOWNS.map(t=>new Option(t.name)));
+$('geo').onclick=()=>{$('gtown').value='';$('gmsg').textContent='';near();$('geodlg').showModal()};$('gx').onclick=()=>$('geodlg').close();
+$('geoform').onsubmit=async e=>{e.preventDefault();const v=norm($('gtown').value).trim(),t=v&&Globe.TOWNS.find(t=>norm(t.name)===v);if(!t)return $('gmsg').textContent=v?'Δεν την έχω στη λίστα. Γράψε την πιο κοντινή μεγάλη πόλη ή πάτα «Βρες με».':'Γράψε μια πόλη ή πάτα «Βρες με».';try{await setPlace(t)}catch(x){$('gmsg').textContent=errText(x)}};
+$('gfind').onclick=()=>{if(!navigator.geolocation)return $('gmsg').textContent='Η συσκευή δεν δίνει τη θέση. Γράψε την πόλη.';$('gmsg').textContent='Ψάχνω τη θέση σου…';navigator.geolocation.getCurrentPosition(async({coords:c})=>{
+  const far=t=>Math.hypot(t.lat-c.latitude,(t.lon-c.longitude)*Math.cos(c.latitude*Math.PI/180))*111,n=Globe.TOWNS.reduce((a,b)=>far(b)<far(a)?b:a),km=far(n);
+  try{await setPlace({name:km<8?n.name:km<80?'Κοντά: '+n.name:'Εδώ',lat:+c.latitude.toFixed(2),lon:+c.longitude.toFixed(2)})}catch(x){$('gmsg').textContent=errText(x)}
+},()=>{$('gmsg').textContent='Δεν πήρα άδεια ή δεν βρέθηκε η θέση. Γράψε την πόλη.'},{timeout:20000,maximumAge:6e5})};
+setInterval(()=>{if(isOpen)tick()},1000);requestAnimationFrame(globeTick);
 
 /* ---------- ο βοηθός ---------- */
 if(M.web){
@@ -244,7 +261,7 @@ function form(id){for(const f of ['newform','inform','recform','codebox'])$(f).h
 async function enter(){
   const {entries,bad}=await M.list();all=entries;sort();settings=await M.settings();isOpen=true;
   const d=await M.draft();await M.sweep();
-  $('gate').hidden=true;$('app').hidden=false;render();
+  $('gate').hidden=true;$('app').hidden=false;render();spin();tick();
   if(d.text!==undefined){
     fill(d);stash=d.stash||null;
     const e=d.editing&&all.find(x=>x.id===d.editing.id);
