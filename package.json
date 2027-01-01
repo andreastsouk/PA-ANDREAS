@@ -1,0 +1,43 @@
+{
+  "name": "mnimi",
+  "productName": "Η μνήμη μου",
+  "version": "1.0.0",
+  "description": "Προσωπικό κρυπτογραφημένο αρχείο μνήμης",
+  "author": "Mnimi",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "gr.mnimi.app",
+    "electronLanguages": [
+      "el",
+      "en-US"
+    ],
+    "files": [
+      "main.js",
+      "store-fs.js",
+      "preload.js",
+      "app/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "app/icon.png",
+      "executableName": "Mnimi"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Mnimi-Setup.exe",
+      "shortcutName": "Η μνήμη μου",
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  }
+}

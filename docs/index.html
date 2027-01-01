@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#46194f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Η μνήμη μου"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Η μνήμη μου</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main id="gate"><div><h1>Η μνήμη μου</h1>
+<div id="install" class="ios box" hidden><p><b>Βάλ' την πρώτα στη συσκευή σου.</b> Η εφαρμογή ανοίγει από το εικονίδιό της, όχι μέσα από το Safari.</p><ol><li>Πάτα το κουμπί Κοινή χρήση στο Safari (τετράγωνο με βέλος προς τα πάνω).</li><li>Διάλεξε «Προσθήκη στην οθόνη Αφετηρίας».</li><li>Άνοιξε «Η μνήμη μου» από το νέο εικονίδιο.</li></ol></div>
+<form id="newform" hidden><p>Διάλεξε έναν κωδικό. Με αυτόν κλειδώνουν όλα όσα θα γράψεις, και τα βλέπεις μόνο εσύ.</p><label>Κωδικός (τουλάχιστον 8 χαρακτήρες)<input type="password" id="n1" minlength="8" required autocomplete="off"></label><label>Ξανά ο ίδιος κωδικός<input type="password" id="n2" required autocomplete="off"></label><button class="main">Δημιουργία</button><button type="button" class="link" id="restore">Έχω αντίγραφο από άλλη συσκευή</button><input type="file" id="restfile" hidden></form>
+<form id="inform" hidden><label>Κωδικός<input type="password" id="pw" required autocomplete="off"></label><button class="main">Ξεκλείδωμα</button><button type="button" class="link" id="forgot">Ξέχασα τον κωδικό</button></form>
+<form id="recform" hidden><label>Κωδικός ανάκτησης (αυτός που έγραψες σε χαρτί)<input id="rc" required autocomplete="off"></label><label>Νέος κωδικός (τουλάχιστον 8 χαρακτήρες)<input type="password" id="r1" minlength="8" required autocomplete="off"></label><button class="main">Άνοιγμα με νέο κωδικό</button><button type="button" class="link" id="back">Πίσω</button></form>
+<div id="codebox" hidden><p><b>Γράψε αυτόν τον κωδικό ανάκτησης σε χαρτί και φύλαξέ τον.</b> Εμφανίζεται μόνο τώρα. Αν ξεχάσεις τον κωδικό σου και δεν έχεις αυτό το χαρτί, κανείς δεν μπορεί να ανοίξει τις αναμνήσεις σου.</p><div id="code"></div><label class="check"><input type="checkbox" id="wrote">Τον έγραψα σε χαρτί</label><button class="main" id="enter" disabled>Άνοιγμα</button></div>
+<p id="gatemsg" role="status" style="margin-top:16px"></p></div></main>
+<div id="app" hidden>
+<section class="band" id="top"><div class="in">
+  <header><h1>Η μνήμη μου</h1><div class="row"><p id="today"></p><button type="button" id="lock">Κλείδωμα</button></div></header>
+  <form id="form">
+    <label for="text" id="textlabel">Τι θέλεις να θυμάσαι;</label>
+    <textarea id="text" placeholder="Κάτι που είπες, κάτι που έκανες, μια ανάμνηση…"></textarea>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="fields">
+      <label>Φάκελος<select id="folder"></select></label>
+      <label>Πότε συνέβη (κενό = τώρα)<input type="datetime-local" id="at"></label>
+      <label>Θύμισέ μου<input type="datetime-local" id="remind"></label>
+      <label id="replabel" hidden>Επανάληψη<select id="repeat"><option value="">Μία φορά</option><option value="DAILY">Κάθε μέρα</option><option value="WEEKLY">Κάθε εβδομάδα</option><option value="MONTHLY">Κάθε μήνα</option><option value="YEARLY">Κάθε χρόνο</option></select></label>
+    </div>
+    <div class="row">
+      <div class="row">
+        <button type="button" id="photo">Φωτογραφία</button>
+        <input type="file" id="file" accept="image/*" multiple hidden>
+      </div>
+      <div class="row">
+        <button type="button" id="cancel" hidden>Ακύρωση</button>
+        <button class="main" id="submit">Αποθήκευση</button>
+      </div>
+    </div>
+    <p id="msg" role="status"></p>
+    <p class="hint ios">Για να μιλήσεις αντί να γράψεις, πάτα το μικρόφωνο στο πληκτρολόγιο.</p>
+  </form>
+</div></section>
+
+<section class="band" id="now"><div class="in two">
+  <div><h2>Υπενθυμίσεις</h2><div id="reminders"></div></div>
+  <div><h2>Σαν σήμερα</h2><div id="onthis"></div></div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Φάκελοι</h2>
+  <div id="folders"></div>
+  <form id="addf"><label>Νέος φάκελος<input id="newf" maxlength="40" autocomplete="off"></label><button>Προσθήκη</button></form>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in">
+  <h2 id="listtitle">Όλες οι καταγραφές</h2>
+  <div id="filters">
+    <label>Αναζήτηση<input type="search" id="q"></label>
+    <label>Έτος<select id="year"></select></label>
+  </div>
+  <button class="link" id="dropf" hidden>Διαγραφή αυτού του άδειου φακέλου</button>
+  <div id="list"></div>
+  <button id="more" hidden>Δείξε παλιότερες</button>
+</div></section>
+
+<section class="band ios" id="helper"><div class="in">
+  <h2>Ο βοηθός σου</h2>
+  <p>Φέρε εδώ όσα έχεις πει στον βοηθό, για να τα ψάχνεις και χωρίς ίντερνετ. Στον βοηθό πάτα «Κατέβασε» και μετά «Για την εφαρμογή χωρίς ίντερνετ». Διάλεξε εδώ το αρχείο.</p>
+  <div class="row"><button class="main" id="hin">Φέρε από τον βοηθό</button><button class="btn2" id="hout">Στείλε στον βοηθό όσα έγραψα εδώ</button></div>
+  <input type="file" id="hfile" accept=".json,application/json" hidden>
+  <p id="hmsg" class="note" role="status"></p>
+  <p>Αυτά τα αρχεία δεν έχουν κωδικό. Σβήσε τα από τα «Αρχεία» μόλις τα χρησιμοποιήσεις.</p>
+</div></section>
+
+<section class="band" id="save"><div class="in">
+  <h2>Κράτα αντίγραφο για τα επόμενα χρόνια</h2>
+  <p>Όλα βρίσκονται μόνο σε αυτή τη συσκευή. Αν χαλάσει και δεν έχεις αντίγραφο, χάνονται. <span class="ios">Χάνονται και αν σβήσεις το εικονίδιο της εφαρμογής.</span> Κράτα ένα κλειδωμένο αντίγραφο κάθε μήνα<span class="win">, π.χ. σε στικάκι USB</span>.</p>
+  <button class="main" id="backup">Κλειδωμένο αντίγραφο</button>
+  <p id="backmsg" class="note" role="status"></p>
+  <h3>Φέρε καταγραφές από άλλη συσκευή</h3>
+  <p>Κράτα κλειδωμένο αντίγραφο στην άλλη συσκευή, στείλε το εδώ και διάλεξέ το. Τίποτα δικό σου δεν σβήνεται: ενώνονται, και κρατιέται η πιο πρόσφατη αλλαγή.</p>
+  <form id="mergeform" class="grid"><label>Κλειδωμένο αντίγραφο<input type="file" id="mf"></label><label>Κωδικός του αντιγράφου<input type="password" id="mp" required autocomplete="off"></label><button class="btn2">Ένωση</button></form>
+  <p id="mergemsg" role="status" style="margin-top:12px"></p>
+  <h3>Εξαγωγή σε απλό κείμενο</h3>
+  <p>Ανοίγει παντού, και χωρίς αυτή την εφαρμογή. Προσοχή: δεν έχει κωδικό, οπότε το διαβάζει όποιος το βρει.</p>
+  <div class="row"><button class="btn2" id="txt">Ένα αρχείο κειμένου</button><button class="btn2" id="zip">Φάκελος με κείμενα και φωτογραφίες</button></div>
+  <p id="savemsg" role="status"></p>
+  <div id="settings">
+  <h3>Ρυθμίσεις</h3>
+  <label class="check win"><input type="checkbox" id="startup">Άνοιγμα μαζί με τα Windows, για να δουλεύουν οι υπενθυμίσεις</label>
+  <p class="ios">Κλειδώνει όταν φεύγεις από την εφαρμογή για πάνω από ένα λεπτό και μετά από 10 λεπτά χωρίς χρήση.</p><p class="win">Όταν κλείνεις το παράθυρο, η εφαρμογή κλειδώνει και μένει δίπλα στο ρολόι. Κλειδώνει και μετά από 10 λεπτά χωρίς χρήση.</p>
+  <form id="pwform" class="grid"><label>Τωρινός κωδικός<input type="password" id="c1" required autocomplete="off"></label><label>Νέος κωδικός<input type="password" id="c2" minlength="8" required autocomplete="off"></label><button class="btn2">Αλλαγή κωδικού</button></form>
+  <p id="setmsg" role="status" style="margin-top:12px"></p></div>
+</div></section>
+</div>
+<dialog id="big"><img alt="Φωτογραφία σε μεγάλο μέγεθος"></dialog>
+<div id="toast" role="status" hidden><span></span><button>Αναίρεση</button></div>
+
+<dialog id="ready"><p>Το αρχείο «<b></b>» είναι έτοιμο.</p><div class="row"><button class="main">Αποθήκευση ή αποστολή</button><button>Άκυρο</button></div></dialog>
+<script src="core.js"></script><script src="web.js"></script><script src="app.js"></script>
+</body></html>
