@@ -235,7 +235,7 @@ if(M.web){
     try{const r=await M.helperIn(o.entries);all=(await M.list()).entries;sort();render();h(`Έτοιμο. Νέα: ${r.added}, ενημερώθηκαν: ${r.updated}. Σβήσε τώρα το αρχείο από τα «Αρχεία», γιατί δεν έχει κωδικό.`)}catch(x){h('Δεν ολοκληρώθηκε. '+errText(x))}};
   $('hout').onclick=async()=>{const l=all.filter(e=>!e.src&&e.text&&(!settings.helperSent||e.mod>settings.helperSent));if(!l.length)return h('Δεν έχεις γράψει κάτι νέο εδώ.');
     const top=l.reduce((a,e)=>e.mod>a?e.mod:a,'');
-    try{if(await M.helperOut({mnimi:'app',entries:l.map(({id,text,folder,at,created,remind,repeat,done})=>({id,text,folder,at,created,remind,repeat,done}))})){await saveSettings({helperSent:top});h(`Δόθηκαν ${l.length}. Άνοιξε το Andreas Online με ίντερνετ, πάτα «Ανέβασε» και διάλεξε το αρχείο.`)}}catch(x){h(errText(x))}};
+    try{if(await M.helperOut({mnimi:'app',entries:l.map(({id,text,folder,at,created,remind,repeat,done})=>({id,text,folder,at,created,remind,repeat,done}))})){await saveSettings({helperSent:top});h(`Δόθηκαν ${l.length}. Άνοιξε το Andreas Online με ίντερνετ, πάτα «Upload» και διάλεξε το αρχείο.`)}}catch(x){h(errText(x))}};
 }
 
 /* ---------- κλείδωμα ---------- */
