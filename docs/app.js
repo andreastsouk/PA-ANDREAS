@@ -12,7 +12,7 @@ const REP={DAILY:'κάθε μέρα',WEEKLY:'κάθε εβδομάδα',MONTHLY:
 const M=window.mnimi;
 let settings={},all=[],isOpen=false;
 let editing=null,stash=null,stashPhotos=[],photos=[],busy=false;
-let pick='',shown=40,undo=null;
+let pick='',shown=10,undo=null;
 
 const msg=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':''};
 const errText=e=>/ENOSPC|quota/i.test(e?.message+e?.name)?'Ο χώρος της συσκευής γέμισε.':/EACCES|EPERM|EBUSY/.test(e?.message)?'Τα Windows δεν άφησαν την εγγραφή σε αυτόν τον φάκελο.':'Κάτι δεν πήγε καλά. Δοκίμασε ξανά.';
@@ -24,7 +24,7 @@ const keep=()=>{clearTimeout(kt);kt=setTimeout(()=>{if(isOpen)M.draft(draft()).c
 function fill(d){
   $('text').value=d.text||'';$('at').value=d.at||'';$('remind').value=d.remind||'';$('repeat').value=d.repeat||'';
   if(d.folder){if(![...$('folder').options].some(o=>o.value===d.folder))$('folder').add(new Option(d.folder,d.folder));$('folder').value=d.folder}
-  $('replabel').hidden=!$('remind').value;
+  $('replabel').hidden=!$('remind').value;if(d.at||d.remind)$('extra').open=true;
 }
 function mode(){
   $('textlabel').textContent=editing?'Διόρθωση καταγραφής':'Τι θέλεις να θυμάσαι;';
@@ -72,12 +72,13 @@ function ics(e){
 const key=e=>`data-id="${esc(e.id)}"`;
 function renderNow(){
   const n=new Date(),now=local(n);
-  $('today').textContent=n.toLocaleDateString('el-GR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const op=all.filter(e=>e.remind&&!e.done);$('hmem').textContent=all.length;$('hopen').textContent=op.length;$('hlate').className=op.some(e=>e.remind<=now)?'hot':'';
   const r=all.filter(e=>e.remind&&!e.done).sort((a,b)=>a.remind<b.remind?-1:1);
   const html=r.slice(0,12).map(e=>{const due=e.remind<=now;return `<div class="item ${due?'due':''}" ${key(e)}><small>${due?'Ήρθε η ώρα: ':''}${esc(long(e.remind))}${REP[e.repeat]?', '+REP[e.repeat]:''}</small><p>${esc(title(e))}</p><div class="row"><button class="link" data-a="done">${e.repeat?'Έγινε, πάμε στην επόμενη':'Έγινε'}</button><button class="link" data-a="ics">${M.web?'Στο Ημερολόγιο, για να χτυπήσει':'Αρχείο για το ημερολόγιο του iPhone'}</button></div></div>`}).join('')+(r.length>12?`<p class="none">και ${r.length-12} ακόμη αργότερα</p>`:'');
   const h1=html||'<p class="none">Καμία εκκρεμότητα. Βάλε ώρα στο «Θύμισέ μου» και θα εμφανιστεί εδώ. '+(M.web?'Για να χτυπήσει η συσκευή σου, πέρασέ την και στο Ημερολόγιο.':'Ο υπολογιστής πρέπει να είναι ανοιχτός για να χτυπήσει.')+'</p>';
   const old=all.filter(e=>e.at.slice(5,10)===now.slice(5,10)&&e.at.slice(0,4)<now.slice(0,4));
   const h2=old.slice(0,8).map(e=>{const k=n.getFullYear()-+e.at.slice(0,4);return `<div class="item"><small>Πριν από ${k} ${k===1?'χρόνο':'χρόνια'}, ${esc(e.folder)}</small><p>${esc(e.text.length>280?e.text.slice(0,280)+'…':e.text||'Φωτογραφία')}</p></div>`}).join('')||'<p class="none">Τίποτα ακόμη για τη σημερινή μέρα. Ό,τι γράφεις τώρα θα το ξαναβρείς εδώ του χρόνου.</p>';
+  $('now').hidden=!r.length&&!old.length;$('reminders').parentNode.hidden=!r.length;$('onthis').parentNode.hidden=!old.length;
   if(renderNow.a!==h1)$('reminders').innerHTML=renderNow.a=h1;
   if(renderNow.b!==h2)$('onthis').innerHTML=renderNow.b=h2;
 }
@@ -86,7 +87,7 @@ function match(){
   return all.filter(e=>(!pick||e.folder===pick)&&(!y||e.at.startsWith(y))&&q.every(w=>norm(e.text+' '+e.folder).includes(w)));
 }
 function renderList(){
-  const m=match(),f=pick||'Όλες οι καταγραφές';
+  const m=match(),f=pick||'Η μνήμη σου';
   $('listtitle').textContent=all.length?`${f} (${m.length})`:f;
   let month='';
   $('list').innerHTML=m.slice(0,shown).map(e=>{
@@ -181,7 +182,7 @@ $('toast').lastElementChild.onclick=async()=>{
   try{await put(u.e);$('toast').hidden=true}
   catch{undo={e:u.e,t:setTimeout(flushUndo,10000)};$('toast').firstElementChild.textContent='Δεν επανήλθε. Δοκίμασε ξανά.'}
 };
-$('folders').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=b.dataset.f;pick=pick===f?'':f;shown=40;if(pick&&!editing)$('folder').value=pick;render();$('folders').querySelector(`[data-f="${CSS.escape(f)}"]`)?.focus()};
+$('folders').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=b.dataset.f;pick=pick===f?'':f;shown=10;if(pick&&!editing)$('folder').value=pick;render();$('folders').querySelector(`[data-f="${CSS.escape(f)}"]`)?.focus()};
 async function saveSettings(d){settings=await M.settings({...settings,...d})}
 $('addf').onsubmit=async e=>{
   e.preventDefault();const f=$('newf').value.trim().replace(/\s+/g,' ');if(!f)return;
@@ -190,8 +191,8 @@ $('addf').onsubmit=async e=>{
   catch(x){msg(errText(x),true);$('msg').scrollIntoView({block:'center'})}
 };
 $('dropf').onclick=async()=>{try{const f=pick;await saveSettings({folders:settings.folders.filter(x=>x!==f)});pick='';render()}catch(x){msg(errText(x),true)}};
-$('q').oninput=$('year').onchange=()=>{shown=40;renderList()};
-$('more').onclick=()=>{shown+=40;renderList()};
+$('q').oninput=$('year').onchange=()=>{shown=10;renderList()};
+$('more').onclick=()=>{shown+=20;renderList()};
 
 /* ---------- εξαγωγή ---------- */
 const ext=new Map();
@@ -223,17 +224,18 @@ $('zip').onclick=async()=>{
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-big]');if(b){load($('big').firstElementChild,b.dataset.big);$('big').showModal()}});
 $('big').onclick=()=>$('big').close();
+$('orb').onclick=()=>{$('filters').scrollIntoView({block:'start'});$('q').focus({preventScroll:true})};
 
 /* ---------- ο βοηθός ---------- */
 if(M.web){
   const h=t=>$('hmsg').textContent=t;
-  $('hin').onclick=()=>$('hfile').click();
+  $('hin').onclick=()=>{h('Διάλεξε το αρχείο που κατέβασες από το Andreas Online.');$('hfile').click()};
   $('hfile').onchange=async()=>{const f=$('hfile').files[0];$('hfile').value='';if(!f)return;h('Διαβάζω…');let o;try{o=JSON.parse(await f.text())}catch{}
-    if(o?.mnimi!=='helper'||!Array.isArray(o.entries))return h('Αυτό δεν είναι το αρχείο από τον βοηθό.');
-    try{const r=await M.helperIn(o.entries);all=(await M.list()).entries;sort();render();h(`Έτοιμο. Νέα: ${r.added}, ενημερώθηκαν: ${r.updated}.`)}catch(x){h('Δεν ολοκληρώθηκε. '+errText(x))}};
+    if(o?.mnimi!=='helper'||!Array.isArray(o.entries))return h('Αυτό δεν είναι το αρχείο από το Andreas Online.');
+    try{const r=await M.helperIn(o.entries);all=(await M.list()).entries;sort();render();h(`Έτοιμο. Νέα: ${r.added}, ενημερώθηκαν: ${r.updated}. Σβήσε τώρα το αρχείο από τα «Αρχεία», γιατί δεν έχει κωδικό.`)}catch(x){h('Δεν ολοκληρώθηκε. '+errText(x))}};
   $('hout').onclick=async()=>{const l=all.filter(e=>!e.src&&e.text&&(!settings.helperSent||e.mod>settings.helperSent));if(!l.length)return h('Δεν έχεις γράψει κάτι νέο εδώ.');
     const top=l.reduce((a,e)=>e.mod>a?e.mod:a,'');
-    try{if(await M.helperOut({mnimi:'app',entries:l.map(({id,text,folder,at,created,remind,repeat,done})=>({id,text,folder,at,created,remind,repeat,done}))})){await saveSettings({helperSent:top});h(`Δόθηκαν ${l.length}. Άνοιξε τον βοηθό με ίντερνετ, πάτα «Ανέβασε» και διάλεξε το αρχείο.`)}}catch(x){h(errText(x))}};
+    try{if(await M.helperOut({mnimi:'app',entries:l.map(({id,text,folder,at,created,remind,repeat,done})=>({id,text,folder,at,created,remind,repeat,done}))})){await saveSettings({helperSent:top});h(`Δόθηκαν ${l.length}. Άνοιξε το Andreas Online με ίντερνετ, πάτα «Ανέβασε» και διάλεξε το αρχείο.`)}}catch(x){h(errText(x))}};
 }
 
 /* ---------- κλείδωμα ---------- */
@@ -259,7 +261,7 @@ async function lockNow(){
 let idle;const touch=()=>{clearTimeout(idle);idle=setTimeout(lockNow,10*60e3)};
 for(const n of ['keydown','pointerdown','wheel'])addEventListener(n,touch,{passive:true});
 M.onLock(lockNow);$('lock').onclick=lockNow;
-const wait=async(f,t,fn)=>{const b=f.querySelector('.main');b.disabled=true;gate(t);try{await fn()}catch(x){gate(errText(x))}b.disabled=false};
+const wait=async(f,t,fn)=>{const b=f.querySelector('.main');b.disabled=true;gate(t);$('gate').className='busy';try{await fn()}catch(x){gate(errText(x))}b.disabled=false;$('gate').className=''};
 $('newform').onsubmit=e=>{e.preventDefault();if($('n1').value!==$('n2').value)return gate('Οι δύο κωδικοί δεν είναι ίδιοι.');wait(e.target,'Φτιάχνω το κλειδωμένο αρχείο σου…',async()=>{const c=await M.create($('n1').value);$('n1').value=$('n2').value='';form('codebox');$('code').textContent=c})};
 $('wrote').onchange=()=>$('enter').disabled=!$('wrote').checked;
 $('enter').onclick=()=>{$('code').textContent='';enter().catch(x=>gate(errText(x)))};

@@ -47,15 +47,15 @@ window.mnimi = {
   settings: async d => { if (d) await v.setDoc('settings', d); return v.getDoc('settings'); },
   draft: async d => { if (d) await v.setDoc('draft', d); return v.getDoc('draft'); },
   photoUrl: async id => { if (!urls.has(id)) { const b = await v.photo(id); urls.set(id, URL.createObjectURL(new Blob([b], { type: b[0] === 0x89 ? 'image/png' : 'image/jpeg' }))); } return urls.get(id); },
-  text: t => give(`Η μνήμη μου ${day()}.txt`, [t], 'text/plain'),
+  text: t => give(`Andreas Offline ${day()}.txt`, [t], 'text/plain'),
   ics: t => give('υπενθύμιση.ics', [t], 'text/calendar'),
   backup: async () => give(`Αντίγραφο ${day()}.mnimi`, await v.pack(), 'application/octet-stream'),
   folder: async files => {
     const out = []; let miss = 0;
     for (const f of files) try { out.push({ name: f.name, data: f.photo ? await v.photo(f.photo) : new TextEncoder().encode(f.text) }); } catch { miss++; }
-    const r = await give(`Η μνήμη μου ${day()}.zip`, zip(out), 'application/zip'); return r && { path: r, miss };
+    const r = await give(`Andreas Offline ${day()}.zip`, zip(out), 'application/zip'); return r && { path: r, miss };
   },
-  helperIn: l => v.importPlain(l), helperOut: o => give(`Για τον βοηθό ${day()}.json`, [JSON.stringify(o)], 'application/json'),
+  helperIn: l => v.importPlain(l), helperOut: o => give(`Για το Andreas Online ${day()}.json`, [JSON.stringify(o)], 'application/json'),
   restore: b => v.restore(b), merge: (b, pw) => v.merge(b, pw),
   onLock: f => { let t = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) t = Date.now(); else if (t && Date.now() - t > 60000) f(); }); }
 };

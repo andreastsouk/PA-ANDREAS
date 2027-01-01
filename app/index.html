@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Η μνήμη μου</title><link rel="stylesheet" href="style.css"></head>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Andreas Offline</title><link rel="stylesheet" href="style.css"></head>
 <body>
-<main id="gate"><div><h1>Η μνήμη μου</h1>
-<div id="install" class="ios box" hidden><p><b>Βάλ' την πρώτα στη συσκευή σου.</b> Η εφαρμογή ανοίγει από το εικονίδιό της, όχι μέσα από το Safari.</p><ol><li>Πάτα το κουμπί Κοινή χρήση στο Safari (τετράγωνο με βέλος προς τα πάνω).</li><li>Διάλεξε «Προσθήκη στην οθόνη Αφετηρίας».</li><li>Άνοιξε «Η μνήμη μου» από το νέο εικονίδιο.</li></ol></div>
+<main id="gate"><div><div class="orb"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="97" stroke-width="1"/><g style="--b:60s"><circle cx="100" cy="100" r="91" stroke-width="7" stroke-dasharray="1 4" pathLength="360"/></g><g class="rev" style="--b:34s"><circle cx="100" cy="100" r="81" stroke-width="4" stroke-dasharray="70 20 130 20 90 30" pathLength="360" class="o"/></g><g style="--b:26s"><circle cx="100" cy="100" r="73" stroke-width="1.5" stroke-dasharray="110 10 50 10 170 10" pathLength="360"/><path d="M100 20v10M100 170v10M20 100h10M170 100h10" stroke-width="3"/></g><g class="rev" style="--b:20s"><circle cx="100" cy="100" r="63" stroke-width="9" stroke-dasharray="26 4" pathLength="360"/></g><g style="--b:14s"><circle cx="100" cy="100" r="51" stroke-width="3" stroke-dasharray="40 80" pathLength="360" class="o"/><circle cx="100" cy="100" r="46" stroke-width="1"/></g><circle class="core" cx="100" cy="100" r="35"/><text x="100" y="104" id="gorb">ΚΛΕΙΔΩΜΕΝΟ</text></svg></div><h1>Andreas <i>Offline</i></h1>
+<div id="install" class="ios box" hidden><p><b>Βάλ' την πρώτα στη συσκευή σου.</b> Η εφαρμογή ανοίγει από το εικονίδιό της, όχι μέσα από το Safari.</p><ol><li>Πάτα το κουμπί Κοινή χρήση στο Safari (τετράγωνο με βέλος προς τα πάνω).</li><li>Διάλεξε «Προσθήκη στην οθόνη Αφετηρίας».</li><li>Άνοιξε «Andreas Offline» από το νέο εικονίδιο.</li></ol></div>
 <form id="newform" hidden><p>Διάλεξε έναν κωδικό. Με αυτόν κλειδώνουν όλα όσα θα γράψεις, και τα βλέπεις μόνο εσύ.</p><label>Κωδικός (τουλάχιστον 8 χαρακτήρες)<input type="password" id="n1" minlength="8" required autocomplete="off"></label><label>Ξανά ο ίδιος κωδικός<input type="password" id="n2" required autocomplete="off"></label><button class="main">Δημιουργία</button><button type="button" class="link" id="restore">Έχω αντίγραφο από άλλη συσκευή</button><input type="file" id="restfile" hidden></form>
 <form id="inform" hidden><label>Κωδικός<input type="password" id="pw" required autocomplete="off"></label><button class="main">Ξεκλείδωμα</button><button type="button" class="link" id="forgot">Ξέχασα τον κωδικό</button></form>
 <form id="recform" hidden><label>Κωδικός ανάκτησης (αυτός που έγραψες σε χαρτί)<input id="rc" required autocomplete="off"></label><label>Νέος κωδικός (τουλάχιστον 8 χαρακτήρες)<input type="password" id="r1" minlength="8" required autocomplete="off"></label><button class="main">Άνοιγμα με νέο κωδικό</button><button type="button" class="link" id="back">Πίσω</button></form>
@@ -10,45 +10,37 @@
 <p id="gatemsg" role="status" style="margin-top:16px"></p></div></main>
 <div id="app" hidden>
 <section class="band" id="top"><div class="in">
-  <header><h1>Η μνήμη μου</h1><div class="row"><p id="today"></p><button type="button" id="lock">Κλείδωμα</button></div></header>
+  <header><h1>Andreas <i>Offline</i></h1><button type="button" id="lock">Κλείδωμα</button></header>
+  <div id="hud"><p><b id="hmem"></b>στη μνήμη</p><button type="button" id="orb" class="orb" aria-label="Ψάξε στη μνήμη"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="97" stroke-width="1"/><g style="--b:60s"><circle cx="100" cy="100" r="91" stroke-width="7" stroke-dasharray="1 4" pathLength="360"/></g><g class="rev" style="--b:34s"><circle cx="100" cy="100" r="81" stroke-width="4" stroke-dasharray="70 20 130 20 90 30" pathLength="360" class="o"/></g><g style="--b:26s"><circle cx="100" cy="100" r="73" stroke-width="1.5" stroke-dasharray="110 10 50 10 170 10" pathLength="360"/><path d="M100 20v10M100 170v10M20 100h10M170 100h10" stroke-width="3"/></g><g class="rev" style="--b:20s"><circle cx="100" cy="100" r="63" stroke-width="9" stroke-dasharray="26 4" pathLength="360"/></g><g style="--b:14s"><circle cx="100" cy="100" r="51" stroke-width="3" stroke-dasharray="40 80" pathLength="360" class="o"/><circle cx="100" cy="100" r="46" stroke-width="1"/></g><circle class="core" cx="100" cy="100" r="35"/><text x="100" y="104" id="orbt">ΨΑΞΕ</text></svg></button><p id="hlate"><b id="hopen"></b>εκκρεμούν</p></div>
   <form id="form">
     <label for="text" id="textlabel">Τι θέλεις να θυμάσαι;</label>
     <textarea id="text" placeholder="Κάτι που είπες, κάτι που έκανες, μια ανάμνηση…"></textarea>
     <div class="thumbs" id="thumbs"></div>
+    <details id="extra"><summary>Περισσότερα</summary>
     <div class="fields">
       <label>Φάκελος<select id="folder"></select></label>
       <label>Πότε συνέβη (κενό = τώρα)<input type="datetime-local" id="at"></label>
       <label>Θύμισέ μου<input type="datetime-local" id="remind"></label>
       <label id="replabel" hidden>Επανάληψη<select id="repeat"><option value="">Μία φορά</option><option value="DAILY">Κάθε μέρα</option><option value="WEEKLY">Κάθε εβδομάδα</option><option value="MONTHLY">Κάθε μήνα</option><option value="YEARLY">Κάθε χρόνο</option></select></label>
     </div>
+    <button type="button" id="photo">Φωτογραφία</button>
+    <input type="file" id="file" accept="image/*" multiple hidden></details>
     <div class="row">
-      <div class="row">
-        <button type="button" id="photo">Φωτογραφία</button>
-        <input type="file" id="file" accept="image/*" multiple hidden>
-      </div>
       <div class="row">
         <button type="button" id="cancel" hidden>Ακύρωση</button>
         <button class="main" id="submit">Αποθήκευση</button>
       </div>
     </div>
     <p id="msg" role="status"></p>
-    <p class="hint ios">Για να μιλήσεις αντί να γράψεις, πάτα το μικρόφωνο στο πληκτρολόγιο.</p>
   </form>
 </div></section>
-
-<section class="band" id="now"><div class="in two">
-  <div><h2>Υπενθυμίσεις</h2><div id="reminders"></div></div>
-  <div><h2>Σαν σήμερα</h2><div id="onthis"></div></div>
+<section class="band ios" id="helper"><div class="in">
+  <div class="pair"><button id="hin"><svg viewBox="0 0 24 24"><path d="M12 4v12M6.5 10.5 12 16l5.5-5.5M4 15v5h16v-5"/></svg>Φέρε από το Online</button><button id="hout"><svg viewBox="0 0 24 24"><path d="M12 16V4M6.5 9.5 12 4l5.5 5.5M4 15v5h16v-5"/></svg>Στείλε στο Online</button></div>
+  <input type="file" id="hfile" accept=".json,application/json" hidden>
+  <p id="hmsg" class="none" role="status"></p>
 </div></section>
-
-<section class="band"><div class="in">
-  <h2>Φάκελοι</h2>
-  <div id="folders"></div>
-  <form id="addf"><label>Νέος φάκελος<input id="newf" maxlength="40" autocomplete="off"></label><button>Προσθήκη</button></form>
-</div></section>
-
-<section class="band" style="padding-top:0"><div class="in">
-  <h2 id="listtitle">Όλες οι καταγραφές</h2>
+<section class="band" id="find"><div class="in">
+  <h2 id="listtitle">Η μνήμη σου</h2>
   <div id="filters">
     <label>Αναζήτηση<input type="search" id="q"></label>
     <label>Έτος<select id="year"></select></label>
@@ -57,18 +49,16 @@
   <div id="list"></div>
   <button id="more" hidden>Δείξε παλιότερες</button>
 </div></section>
-
-<section class="band ios" id="helper"><div class="in">
-  <h2>Ο βοηθός σου</h2>
-  <p>Φέρε εδώ όσα έχεις πει στον βοηθό, για να τα ψάχνεις και χωρίς ίντερνετ. Στον βοηθό πάτα «Κατέβασε» και μετά «Για την εφαρμογή χωρίς ίντερνετ». Διάλεξε εδώ το αρχείο.</p>
-  <div class="row"><button class="main" id="hin">Φέρε από τον βοηθό</button><button class="btn2" id="hout">Στείλε στον βοηθό όσα έγραψα εδώ</button></div>
-  <input type="file" id="hfile" accept=".json,application/json" hidden>
-  <p id="hmsg" class="note" role="status"></p>
-  <p>Αυτά τα αρχεία δεν έχουν κωδικό. Σβήσε τα από τα «Αρχεία» μόλις τα χρησιμοποιήσεις.</p>
+<section class="band" id="now"><div class="in two">
+  <div><h2>Υπενθυμίσεις</h2><div id="reminders"></div></div>
+  <div><h2>Σαν σήμερα</h2><div id="onthis"></div></div>
 </div></section>
-
-<section class="band" id="save"><div class="in">
-  <h2>Κράτα αντίγραφο για τα επόμενα χρόνια</h2>
+<section class="band"><div class="in"><details><summary>Φάκελοι</summary>
+  <div id="folders"></div>
+  <form id="addf"><label>Νέος φάκελος<input id="newf" maxlength="40" autocomplete="off"></label><button>Προσθήκη</button></form>
+</details></div></section>
+<section class="band" id="save"><div class="in"><details id="more2"><summary>Αντίγραφα και ρυθμίσεις</summary>
+  <h3>Κράτα αντίγραφο για τα επόμενα χρόνια</h3>
   <p>Όλα βρίσκονται μόνο σε αυτή τη συσκευή. Αν χαλάσει και δεν έχεις αντίγραφο, χάνονται. <span class="ios">Χάνονται και αν σβήσεις το εικονίδιο της εφαρμογής.</span> Κράτα ένα κλειδωμένο αντίγραφο κάθε μήνα<span class="win">, π.χ. σε στικάκι USB</span>.</p>
   <button class="main" id="backup">Κλειδωμένο αντίγραφο</button>
   <p id="backmsg" class="note" role="status"></p>
@@ -86,10 +76,9 @@
   <p class="ios">Κλειδώνει όταν φεύγεις από την εφαρμογή για πάνω από ένα λεπτό και μετά από 10 λεπτά χωρίς χρήση.</p><p class="win">Όταν κλείνεις το παράθυρο, η εφαρμογή κλειδώνει και μένει δίπλα στο ρολόι. Κλειδώνει και μετά από 10 λεπτά χωρίς χρήση.</p>
   <form id="pwform" class="grid"><label>Τωρινός κωδικός<input type="password" id="c1" required autocomplete="off"></label><label>Νέος κωδικός<input type="password" id="c2" minlength="8" required autocomplete="off"></label><button class="btn2">Αλλαγή κωδικού</button></form>
   <p id="setmsg" role="status" style="margin-top:12px"></p></div>
-</div></section>
+</details></div></section>
 </div>
 <dialog id="big"><img alt="Φωτογραφία σε μεγάλο μέγεθος"></dialog>
 <div id="toast" role="status" hidden><span></span><button>Αναίρεση</button></div>
-
 <!--web--><script src="app.js"></script>
 </body></html>
