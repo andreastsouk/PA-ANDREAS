@@ -80,6 +80,18 @@
     async getDoc(n) { const k = this.need(), b = await this.s.get(n); if (!b) return {}; try { return await unjs(k, n, b); } catch { return {}; } }
     async setDoc(n, d) { await this.s.set({ [n]: await js(this.need(), n, d) }); }
 
+    async notes() { // όσα γράφτηκαν ή άλλαξαν στις συσκευές, όχι όσα ήρθαν έτοιμα από το Online
+      const { entries, bad } = await this.all(); return { entries: entries.filter(e => e.mod && (!e.src || e.edited)), bad };
+    }
+    async digest(l) { return hex(new Uint8Array(await S.digest('SHA-256', te.encode(l.map(e => e.id + ':' + e.mod + '\n').sort().join(''))))); }
+    async mergePlain(list, photo) { // από τον υπολογιστή του σπιτιού: κερδίζει η πιο πρόσφατη αλλαγή
+      let n = 0; for (const e of list) {
+        if (!ID.test(e?.id) || typeof e.mod !== 'string') continue; const k = this.need(), name = 'e/' + e.id, raw = await this.s.get(name), old = raw && await unjs(k, name, raw); if (old && (!old.src || old.edited || old.deleted) && old.mod >= e.mod) continue;
+        for (const p of blobs(e)) if (ID.test(p) && !await this.s.get('p/' + p)) { const b = await photo(p); if (b) await this.s.set({ ['p/' + p]: await seal(k, 'p/' + p, b) }); }
+        const { id, ...d } = e; await this.s.set({ [name]: await js(k, name, d) }); n++;
+      }
+      return n;
+    }
     async importPlain(list, blob = async () => null, tell = () => {}) { // από τον βοηθό: σταθερό id ανά εγγραφή, δεν πειράζει ό,τι άλλαξες ή έσβησες εδώ
       const have = new Map((await this.all()).entries.map(e => [e.id, e])); let added = 0, updated = 0, kept = 0, missed = 0, at = 0;
       for (const x of list) {

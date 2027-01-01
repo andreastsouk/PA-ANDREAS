@@ -37,7 +37,7 @@ function clearForm(){
 
 /* ---------- δεδομένα ---------- */
 const sort=()=>all.sort((a,b)=>a.at<b.at?1:a.at>b.at?-1:0);
-async function put(e){const r=await M.put(e);all=all.filter(x=>x.id!==r.id);all.push(r);sort();render();return r}
+async function put(e){const r=await M.put(e);all=all.filter(x=>x.id!==r.id);all.push(r);sort();render();syncSoon();return r}
 const folders=()=>[...new Set([...DEF,...(settings.folders||[]),...all.map(e=>e.folder)])].filter(Boolean);
 const color=f=>COL[Math.max(0,folders().indexOf(f))%COL.length];
 
@@ -167,7 +167,7 @@ document.addEventListener('click',async ev=>{
       editing=e;photos=(e.photos||[]).map(id=>({id}));
       fill(e);mode();thumbs();keep();msg('');$('form').scrollIntoView({block:'start'});$('text').focus({preventScroll:true});
     }else if(b.dataset.a==='del'){
-      b.disabled=true;await M.del(e.id);all=all.filter(x=>x!==e);render();flushUndo();
+      b.disabled=true;await M.del(e.id);all=all.filter(x=>x!==e);render();flushUndo();syncSoon();
       if(editing?.id===e.id)clearForm();
       undo={e,t:setTimeout(flushUndo,10000)};$('toast').firstElementChild.textContent='Η καταγραφή διαγράφηκε.';$('toast').hidden=false;
     }else if(b.dataset.a==='done'){
@@ -259,6 +259,21 @@ $('people').querySelector('details').ontoggle=()=>{if(P?.vcard)renderPeople()};
 $('pf').onchange=async()=>{const f=$('pf').files[0];$('pf').value='';if(!f)return;const h=t=>$('pmsg').textContent=t;h('Διαβάζω…');try{const n=P.vcard(await f.arrayBuffer());if(!n.length)return h('Δεν βρήκα επαφές σε αυτό το αρχείο.');await saveSettings({contacts:P.people(settings.contacts,n)});renderPeople();h(`Μπήκαν ${n.length} επαφές, κλειδωμένες μαζί με τα υπόλοιπα.`)}catch(x){h(errText(x))}};
 $('pdel').onclick=async()=>{const b=$('pdel');if(!b.dataset.s){b.dataset.s=1;b.textContent='Σίγουρα; Πάτα ξανά';return}delete b.dataset.s;b.textContent='Σβήσε όλες τις επαφές από εδώ';try{await saveSettings({contacts:[]});renderPeople();$('pmsg').textContent='Σβήστηκαν από εδώ. Στο κινητό σου μένουν όπως ήταν.'}catch(x){$('pmsg').textContent=errText(x)}};
 
+/* ---------- ο υπολογιστής του σπιτιού ---------- */
+let syncing=null,syncT,hfound=[];const H=M.home,hm=t=>$('homemsg').textContent=t;
+function renderHome(){if(!H)return;$('home').hidden=false;const on=!!settings.home;$('homeform').hidden=on;$('homeon').hidden=!on;if(on&&!syncing)hm(settings.home.at?'Τελευταίος συγχρονισμός: '+long(settings.home.at):'')}
+function syncHome(ask){if(!H||!isOpen||!settings.home||!navigator.onLine){if(ask)hm('Χρειάζεται ίντερνετ.');return}
+  return syncing??=(async()=>{const was=settings.home;try{hm('Συγχρονίζω…');const r=await H.sync(was,hm);if(!isOpen||settings.home?.token!==was.token)return;
+      await saveSettings({home:{...settings.home,hash:r.hash,at:local(new Date())},...(r.contacts?.length&&P?.people&&{contacts:P.people(settings.contacts,r.contacts)})});
+      if(r.changed){all=(await M.list()).entries;sort();render()}renderPeople();syncing=null;renderHome();if(r.missed)hm(`Έγινε, αλλά ${r.missed} εικόνες ή αρχεία δεν ήρθαν ακόμη.`)}
+    catch(x){if(isOpen)hm(x.http===401?'Ο υπολογιστής δεν αναγνωρίζει πια αυτή τη συσκευή. Πάτα «Αποσύνδεση» και σύνδεσέ την ξανά.':'Ο υπολογιστής δεν απαντά τώρα. Θα ξαναδοκιμάσω μόνο μου.'+(settings.home?.at?' Τελευταίος συγχρονισμός: '+long(settings.home.at):'')+(ask?' Δες αν είναι ανοιχτός και αν είναι συνδεδεμένο το Tailscale.':''))}finally{syncing=null}})()}
+const syncSoon=()=>{clearTimeout(syncT);syncT=setTimeout(()=>{if(!editing)syncHome()},6000)};
+$('homeform').onsubmit=async e=>{e.preventDefault();hm('Συνδέω…');try{const h=await H.pair($('haddr').value,$('hcode').value);await saveSettings({home:h});$('hcode').value='';renderHome();syncHome(true)}catch(x){hm(x.http===400?'Η διεύθυνση τελειώνει σε .ts.net. Δες την στο παράθυρο του υπολογιστή.':x.http===403?'Λάθος κωδικός, ή πέρασαν τα 15 λεπτά. Βγάλε καινούργιο στον υπολογιστή.':x.http===429?'Πολλές προσπάθειες. Περίμενε ένα τέταρτο.':'Δεν βρίσκω τον υπολογιστή. Δες αν είναι ανοιχτός και αν είναι συνδεδεμένο το Tailscale εδώ και εκεί.')}};
+$('hsync').onclick=()=>syncHome(true);$('hoff').onclick=async()=>{await saveSettings({home:null});renderHome();hm('Αποσυνδέθηκε. Ό,τι έχεις εδώ μένει εδώ.')};
+let hqt;$('hq').oninput=()=>{clearTimeout(hqt);hqt=setTimeout(async()=>{const q=$('hq').value.trim();if(!q)return $('hlist').replaceChildren();try{const r=await H.search(settings.home,q);if($('hq').value.trim()!==q)return;hfound=r.files;$('hlist').innerHTML=hfound.map((f,i)=>`<div class="item"><small>${esc(fmt(f.at,{day:'numeric',month:'short',year:'numeric'}))}, ${esc(f.folder)}</small><p><b>${esc(f.name)}</b></p>${f.about||f.near?`<p>${esc((f.about||f.near).slice(0,200))}</p>`:''}<button class="link" data-h="${i}">Άνοιγμα</button></div>`).join('')||'<p class="none">Δεν βρέθηκε.</p>'}catch{hm('Ο υπολογιστής δεν απαντά τώρα.')}},350)};
+$('hlist').onclick=async e=>{const b=e.target.closest('[data-h]');if(!b)return;b.disabled=true;b.textContent='Φέρνω…';try{const u=await H.open(settings.home,hfound[+b.dataset.h]);if(u){const i=$('big').querySelector('img');i.onload=()=>URL.revokeObjectURL(u);i.src=u;$('big').showModal()}b.textContent='Άνοιγμα'}catch{b.textContent='Δεν ήρθε, δοκίμασε ξανά'}b.disabled=false};
+setInterval(()=>{if(!document.hidden&&!editing)syncHome()},18e4);addEventListener('online',syncSoon);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSoon()});
+
 /* ---------- ο βοηθός ---------- */
 if(M.web){
   const h=t=>$('hmsg').textContent=t;
@@ -277,7 +292,7 @@ function form(id){for(const f of ['newform','inform','recform','codebox'])$(f).h
 async function enter(){
   const {entries,bad}=await M.list();all=entries;sort();settings=await M.settings();isOpen=true;
   const d=await M.draft();await M.sweep();
-  $('gate').hidden=true;$('app').hidden=false;render();spin();tick();
+  $('gate').hidden=true;$('app').hidden=false;render();spin();tick();renderPeople();renderHome();syncSoon();
   if(d.text!==undefined){
     fill(d);stash=d.stash||null;
     const e=d.editing&&all.find(x=>x.id===d.editing.id);

@@ -65,6 +65,11 @@
   <div class="row"><button class="btn2" id="pin">Φέρε επαφές (.vcf)</button><button class="link" id="pdel" hidden>Σβήσε όλες τις επαφές από εδώ</button></div>
   <input type="file" id="pf" hidden><p id="pmsg" role="status"></p>
 </details></div></section>
+<section class="band" id="home" hidden><div class="in"><details><summary>Ο υπολογιστής μου</summary>
+  <form id="homeform" class="grid"><p>Συνδέει αυτή τη συσκευή με τον υπολογιστή στο σπίτι. Πρέπει να είναι ανοιχτό το Tailscale.</p><label>Διεύθυνση υπολογιστή<input id="haddr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="….ts.net"></label><label>Κωδικός σύνδεσης<input id="hcode" inputmode="numeric" autocomplete="off"></label><button class="main">Σύνδεση</button></form>
+  <div id="homeon" hidden><label>Ψάξε στα αρχεία του υπολογιστή<input type="search" id="hq" autocomplete="off"></label><div id="hlist"></div><div class="row"><button class="btn2" id="hsync">Συγχρονισμός τώρα</button><button class="link" id="hoff">Αποσύνδεση</button></div></div>
+  <p id="homemsg" role="status"></p>
+</details></div></section>
 <section class="band" id="save"><div class="in"><details id="more2"><summary>Αντίγραφα και ρυθμίσεις</summary>
   <h3>Κράτα αντίγραφο για τα επόμενα χρόνια</h3>
   <p>Όλα βρίσκονται μόνο σε αυτή τη συσκευή. Αν χαλάσει και δεν έχεις αντίγραφο, χάνονται. <span class="ios">Χάνονται και αν σβήσεις το εικονίδιο της εφαρμογής.</span> Κράτα ένα κλειδωμένο αντίγραφο κάθε πέντε μέρες<span class="win">, π.χ. σε στικάκι USB</span>.</p>

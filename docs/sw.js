@@ -1,4 +1,4 @@
-const C='mnimi-490d78f2bf91',F=["./","app.js","apple.png","core.js","fonts/commissioner-greek-wght-normal.woff2","fonts/commissioner-latin-wght-normal.woff2","fonts/julius-sans-one-latin-400-normal.woff2","globe.js","icon.png","index.html","manifest.webmanifest","style.css","web.js"];
+const C='mnimi-8d61d26d4cf6',F=["./","app.js","apple.png","core.js","fonts/commissioner-greek-wght-normal.woff2","fonts/commissioner-latin-wght-normal.woff2","fonts/julius-sans-one-latin-400-normal.woff2","globe.js","icon.png","index.html","manifest.webmanifest","style.css","web.js"];
 addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('mnimi-')&&x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{if(e.request.method==='GET'&&e.request.url.startsWith(registration.scope))e.respondWith(caches.open(C).then(c=>c.match(e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)))});
